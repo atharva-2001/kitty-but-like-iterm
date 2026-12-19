@@ -34,7 +34,9 @@ if (( ${#themes} > 1 )); then
 fi
 mkdir -p "$HOME/.cache" && print -r -- "$theme" > "$state"
 
-"$KITTEN" @ set-colors "$theme" 2>/dev/null || exit 0
+# --configured also sets the window's base background, which fills the padding
+# around each split; without it the padding keeps the startup theme's color.
+"$KITTEN" @ set-colors --configured "$theme" 2>/dev/null || exit 0
 
 # Tint this window's tab: accent = the theme's cursor color (or foreground), dim = color0.
 accent=$(awk '$1 == "cursor" {print $2; exit}' "$theme")
