@@ -9,7 +9,7 @@ Do not delete any user file. Stop and ask the user if a step fails or something 
    On any other OS, stop and tell the user.
 2. kitty is installed: `command -v kitten` works, or `/Applications/kitty.app` exists. If not, tell the user
    to install it from https://sw.kovidgoyal.net/kitty/ and stop.
-3. `command -v python3` works (the theme watcher is Python).
+3. `command -v python3` works (used to check the theme watcher in step 6).
 4. The user's shell is zsh. `random-theme.sh` is a zsh script and the hook below goes in `~/.zshrc`.
    If they use another shell, tell them only the `.zshrc` hook step needs adapting.
 
@@ -36,14 +36,17 @@ Do not delete any user file. Stop and ask the user if a step fails or something 
 6. **Validate.** Run `~/.config/kitty/pick-theme.sh`. It must print `include theme-light.conf` or
    `include theme-dark.conf`. Run
    `python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' ~/.config/kitty/theme-watcher.py`.
-   It must exit 0 (this writes no files).
+   It must exit 0 (this writes no files). Run
+   `/Applications/kitty.app/Contents/MacOS/kitty +launch ~/.config/kitty/highlight-selection.py`. It must print `ok`.
+   If it doesn't, this kitty version doesn't support selection highlighting: tell the user and offer to comment out the
+   `watcher highlight-selection.py` line.
 
 ## Finish
 
 Tell the user:
 
 - the backup path,
-- that they must **quit kitty completely and reopen it**, because remote control and the watcher only
+- that they must **quit kitty completely and reopen it**, because remote control and the watchers only
   load on a fresh start,
 - that this config turns on `allow_remote_control yes`, which lets programs running in kitty control
   kitty, and that the README explains how to require a password instead,

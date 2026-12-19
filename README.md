@@ -26,6 +26,7 @@ and gives each window its own color theme so you can tell them apart.
 | ⌨️ **iTerm2 keymap** | `⌘D` splits, `⌘T` tabs, `⌘1…9` jump, `⌘⌥←→` moves between panes. kitty's defaults are cleared first, so every binding is listed in one file. |
 | 🎨 **A different theme per window** | Each new window or tab picks a random theme from 28 curated ones (Catppuccin, Rosé Pine, Kanagawa, Tokyo Night...) and colors its tab to match. The same theme never comes up twice in a row. |
 | 🌗 **Follows macOS light/dark** | When you switch the system appearance, every open window instantly picks a new theme from the matching set. kitty sends an event for this, so nothing polls. |
+| 🔦 **Highlights matching text** | Select a word and every other copy of it in that window lights up, scrollback included, like VS Code. It also works on text you select inside Claude Code. Click to clear. |
 | 🛟 **Asks before closing running programs** | `⌘Q` asks first if something other than the shell is still running in a window. |
 | 📋 **iTerm habits** | Copy on select, Option acts as Alt, block cursor, powerline tabs, 10k lines of scrollback, a visual bell instead of a sound. |
 
@@ -135,11 +136,12 @@ The file name prefix decides which set a theme belongs to: `dark-*.conf` themes 
 ## How it fits together
 
 ```text
-kitty.conf ─┬─ include      iterm2-keys.conf     every shortcut, kitty defaults cleared
-            ├─ geninclude   pick-theme.sh        base theme matching macOS appearance at startup
-            └─ watcher      theme-watcher.py     appearance flips → re-roll every open window
+kitty.conf ─┬─ include      iterm2-keys.conf         every shortcut, kitty defaults cleared
+            ├─ geninclude   pick-theme.sh            base theme matching macOS appearance at startup
+            ├─ watcher      theme-watcher.py         appearance flips → re-roll every open window
+            └─ watcher      highlight-selection.py   mouse selection → highlight the same text elsewhere
 
-~/.zshrc ──── random-theme.sh                    new window → random theme + matching tab tint
+~/.zshrc ──── random-theme.sh                        new window → random theme + matching tab tint
 ```
 
 | File | Role |
@@ -149,6 +151,7 @@ kitty.conf ─┬─ include      iterm2-keys.conf     every shortcut, kitty def
 | [`pick-theme.sh`](pick-theme.sh) | Prints `include theme-light.conf` or `theme-dark.conf` |
 | [`random-theme.sh`](random-theme.sh) | Applies a random theme from the matching set to the current window |
 | [`theme-watcher.py`](theme-watcher.py) | kitty watcher; `on_color_scheme_preference_change` re-rolls each window |
+| [`highlight-selection.py`](highlight-selection.py) | kitty watcher; marks every other occurrence of the text you select |
 | [`themes/`](themes) | The 28 themes in the random rotation |
 
 ## Good to know
@@ -162,7 +165,15 @@ kitty.conf ─┬─ include      iterm2-keys.conf     every shortcut, kitty def
 
 - **Disable one shortcut:** delete its `map` line (the key becomes unbound; the `# was:` comment above it shows kitty's default if you want that back). **Get all of kitty's defaults back:** comment out
   `clear_all_shortcuts yes` in `iterm2-keys.conf`.
-- **Turn off random themes:** remove the `.zshrc` block and the `watcher` line.
+- **Turn off random themes:** remove the `.zshrc` block and the `watcher theme-watcher.py` line.
+- **Turn off selection highlighting:** remove the `watcher highlight-selection.py` line. The colors are
+  `mark1_background` and `mark1_foreground` in `kitty.conf`.
+- **What selection highlighting matches:** upper and lower case count as the same. Selections longer than one line
+  or 200 characters are ignored, and a copy that wraps onto the next line is not found. Apps that take over the mouse
+  work only if they copy on select through the terminal (OSC 52), as Claude Code does.
+- **After a kitty update,** run `kitty +launch ~/.config/kitty/highlight-selection.py`. It prints `ok` if highlighting still
+  works. kitty has no event for selection changes, so the script wraps three of kitty's internal methods, and an update
+  could break it. Tested on kitty 0.46.2.
 - **Inside vim or a TUI** the app may draw its own background, so the theme only shows around it.
 - **Want to flip every open window to light or dark on demand,** even from an AI agent's shell that has no
   terminal attached? See the companion repo
