@@ -1,8 +1,12 @@
 # kitty watcher: when macOS switches between light and dark mode, instantly
 # re-roll every window with a random theme from the matching pool in
 # ~/.config/kitty/themes/ (light-*.conf / dark-*.conf), and retint its tab.
-# Event-driven — kitty calls this per window on the OS appearance change,
-# no polling involved. Wired up via `watcher theme-watcher.py` in kitty.conf.
+# Event-driven: macOS notifies kitty, no polling involved. Wired up via
+# `watcher theme-watcher.py` in kitty.conf.
+# kitty's own on_color_scheme_preference_change callback is not used: it fires when
+# a window's background color changes, not when macOS changes. on_load wraps the
+# kitty method that receives the macOS event instead.
+# Test: kitten @ action simulate_color_scheme_preference_change dark   (or light)
 import glob
 import os
 import random
@@ -41,5 +45,13 @@ def _apply_random(boss, window, is_dark):
         ))
 
 
-def on_color_scheme_preference_change(boss, window, data):
-    _apply_random(boss, window, bool(data.get('is_dark')))
+def on_load(boss, data):
+    original = boss.on_system_color_scheme_change
+
+    def on_system_color_scheme_change(appearance, is_initial_value):
+        original(appearance, is_initial_value)
+        if not is_initial_value:
+            for window in tuple(boss.all_windows):
+                _apply_random(boss, window, appearance == 'dark')
+
+    boss.on_system_color_scheme_change = on_system_color_scheme_change

@@ -150,7 +150,7 @@ kitty.conf ─┬─ include      iterm2-keys.conf         every shortcut, kitty
 | [`iterm2-keys.conf`](iterm2-keys.conf) | The complete keymap, with each binding's kitty default noted above it |
 | [`pick-theme.sh`](pick-theme.sh) | Prints `include theme-light.conf` or `theme-dark.conf` |
 | [`random-theme.sh`](random-theme.sh) | Applies a random theme from the matching set to the current window |
-| [`theme-watcher.py`](theme-watcher.py) | kitty watcher; `on_color_scheme_preference_change` re-rolls each window |
+| [`theme-watcher.py`](theme-watcher.py) | kitty watcher; when macOS switches light/dark, re-rolls every open window |
 | [`highlight-selection.py`](highlight-selection.py) | kitty watcher; marks every other occurrence of the text you select |
 | [`themes/`](themes) | The 28 themes in the random rotation |
 
@@ -174,6 +174,9 @@ kitty.conf ─┬─ include      iterm2-keys.conf         every shortcut, kitty
 - **After a kitty update,** run `kitty +launch ~/.config/kitty/highlight-selection.py`. It prints `ok` if highlighting still
   works. kitty has no event for selection changes, so the script wraps three of kitty's internal methods, and an update
   could break it. Tested on kitty 0.46.2.
+- **To test the light/dark switch** without changing macOS, run
+  `kitten @ action simulate_color_scheme_preference_change dark` (or `light`). `theme-watcher.py` wraps one internal
+  kitty method to get the macOS event, so check this after a kitty update too.
 - **Inside vim or a TUI** the app may draw its own background, so the theme only shows around it.
 - **Want to flip every open window to light or dark on demand,** even from an AI agent's shell that has no
   terminal attached? See the companion repo
